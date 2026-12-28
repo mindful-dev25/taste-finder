@@ -1,0 +1,6 @@
+-r requirements.txt
+httpx
+onnxruntime
+pillow
+pytest
+scikit-learn
