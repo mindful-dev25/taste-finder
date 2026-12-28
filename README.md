@@ -34,6 +34,34 @@ The learning code is plain NumPy, in [`backend/engine.py`](backend/engine.py).
 
 *The whole catalogue after one session. Similar pieces sit together, redder means a better match, and circles are the picks.*
 
+## What I evaluated, chose and rejected
+
+**Chosen**
+
+| Choice | Why |
+|---|---|
+| **SigLIP 2 embeddings, half type-corrected** | Compares pieces by how they look. Removing furniture type completely scored lower (37% against 46% on "look"). |
+| **Gaussian Process** | Holds several tastes at once and knows how unsure it is, which active learning needs. |
+| **BALD** | Learns more from each question than random pairs or Thompson sampling. |
+| **Embeddings made ahead of time, model refitted after every answer** | Only small matrix maths is left to do live, so it needs no GPU and edits take effect right away. |
+
+**Tested, then rejected**
+
+| Option | Why not |
+|---|---|
+| **Rocchio** | Simple and strong early on, but one average can't hold two tastes. It fell behind by 22 screens. For a five-question product I'd choose it. |
+| **Thompson sampling** | Found fewer good picks than BALD. It suits an ongoing feed, where every piece shown should also please. |
+| **Mixing BALD and Thompson sampling** | No better than BALD alone, so I kept the simpler one. |
+
+**Ruled out by reasoning, not tested**
+
+| Option | Why not |
+|---|---|
+| **LinUCB** | Learns one straight-line taste, so it struggles when someone has two. |
+| **Fixed style clusters** | They become style labels under another name. |
+| **Determinantal Point Processes** | MMR gives enough variety with less code. |
+| **Vector database** | 2,430 pieces fit in memory. I'd use pgvector from around 100,000. |
+
 ## Does it work?
 
 Tested on 800 simulated designers and 2,430 pieces. "Look" designers have a taste defined by a different vision model (DINOv2). "Words" designers like pieces whose listing mentions words such as velvet or rustic. The table shows the share of 12 recommendations they would like after 22 screens.
