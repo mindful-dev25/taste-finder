@@ -73,6 +73,9 @@ if __name__ == "__main__":
             if len(got) >= cap: break
             if (V[got] @ V[i]).max() < DUP: got.append(i)
         keep += [int(i) for i in got]; print(k, len(idx), "->", len(got))
+    # logos, "coming soon" cards and the like pass the checks above, so these were picked out by eye
+    bad = {l.strip() for l in Path("scripts/not_furniture.txt").read_text(encoding="utf8").splitlines() if l and l[0] != "#"}
+    keep = [i for i in keep if items[i]["id"] not in bad]
     with ThreadPoolExecutor(32) as ex: done = list(ex.map(display, [items[i] for i in keep]))
     keep = [i for i, d in zip(keep, done) if d]; items = [d for d in done if d]; kinds = np.array([i["kind"] for i in items])
     C, var = style_space(V[keep], kinds); R, _ = style_space(V[keep], kinds, centre=False); S, _ = style_space(D[keep], kinds); X = np.hstack([C, R]) / 2 ** .5

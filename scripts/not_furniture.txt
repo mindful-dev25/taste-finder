@@ -1,0 +1,63 @@
+# Found by looking at every photo in the finished catalogue. 03_build_catalog.py leaves these out.
+
+# brand logo instead of a photo
+abo-B08FC1CDJX
+abo-B07H5YPG8M
+abo-B081DKT6KS
+
+# 'Image coming soon' card
+abo-B07B7DMMK6
+abo-B07QGWMY2T
+abo-B073GCWSTR
+
+# diagram of sofa parts
+abo-B07HZ5ZTYY
+abo-B07HZ77TM8
+abo-B07HZ7PG56
+abo-B07HZ7PG4D
+abo-B07HZ6HHFF
+abo-B07HZ6YX6K
+abo-B07HZ7PG2X
+abo-B07HZ4NG1G
+abo-B07HZ1L37B
+abo-B07HZ1P1HR
+abo-B07HZ72L2H
+abo-B07HZ4ZQS7
+
+# sales badge or logo on the photo
+abo-B07FKKC81K
+abo-B0861YZY3F
+abo-B0861Y1RQS
+abo-B07ZRKM85B
+
+# photo shows screws and plugs
+abo-B07Z757BR2
+abo-B07W4G9RRP
+abo-B07WBVSRF5
+
+# not furniture, or only a part of it
+abo-B01CQ4ML1I
+cma-159755
+abo-B0879XXK33
+abo-B07JJCJ83Q
+cma-105000
+cma-94965
+abo-B07K7SJZ7Z
+abo-B07H8JNCDR
+abo-B07TTCS9LD
+
+# security, garden or utility light
+abo-B000BUU45K
+abo-B0853PKBRV
+abo-B07RNLQKKF
+abo-B000L9WFGW
+abo-B0853P7RQH
+abo-B0853P5Q81
+abo-B084QYHKQF
+abo-B08441B3D3
+abo-B0031TZQ6A
+abo-B0853PBGCD
+abo-B07V4CBHD7
+abo-B0853P8N1K
+abo-B0853P7JWV
+abo-B000L9IFFC
