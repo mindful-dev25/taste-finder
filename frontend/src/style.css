@@ -53,6 +53,15 @@ button.link:hover { color: var(--ink); text-decoration: underline; text-underlin
 .levels { margin-top: .7rem; }
 .levels button, .filters button { min-height: 38px; padding: .3rem .95rem; font-size: .92rem; }
 .levels button[aria-pressed=true], .filters button[aria-pressed=true] { background: var(--ink); color: #fff; border-color: var(--ink); }
+.from { margin-top: .9rem; font-size: .92rem; color: var(--soft); transition: opacity .15s; }
+.from.wait { opacity: .4; }
+.from b { color: var(--ink); font-weight: 650; }
+.from em { font-style: normal; color: var(--accent); font-weight: 600; margin-left: .5rem; }
+.peek { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: .5rem; }
+.peek img { width: 52px; height: 52px; object-fit: contain; padding: 5px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.peek img.fresh { border: 2px solid var(--accent); padding: 4px; }
+.peek .link { color: var(--accent); font-weight: 600; margin-left: .4rem; white-space: nowrap; }
+.new { position: absolute; top: 8px; left: 8px; background: var(--accent); color: #fff; font-size: .78rem; font-weight: 650; line-height: 1; padding: .35rem .55rem; border-radius: 999px; }
 .recs { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 230px), 1fr)); gap: 2rem 14px; margin-top: 1.4rem; }
 .recs figure { min-width: 0; }
 figcaption span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: .95rem; line-height: 1.3; margin-top: .6rem; }

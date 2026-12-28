@@ -28,6 +28,21 @@ def test_profile_and_edits():
     mine = lambda r: {i["id"] for g in r["sides"] + [r["loose"]] for i in g}; gone = sorted(mine(p))[0]; q = c.post("/api/profile", json=dict(events=ev, weights={gone: 0})).json()
     assert mine(q) == mine(p) - {gone} and all(len(g) > 1 for g in p["sides"]) and all(r["because"]["id"] != gone for r in q["recommendations"])
 
+def test_less_and_more_move_the_matches():
+    ev = play(16); p = c.post("/api/profile", json=dict(events=ev)).json(); assert p["sides"]
+    for side in p["sides"]:
+        ids = {i["id"] for i in side}
+        def share(w): return sum(r["because"]["id"] in ids for r in c.post("/api/profile", json=dict(events=ev, weights={i: w for i in ids})).json()["recommendations"])
+        less, normal, more = share(.4), share(1), share(2.5); assert less <= normal <= more and more >= 6 and more > less
+
+def test_more_works_with_every_filter():
+    ev = play(16); ids = [i["id"] for i in c.post("/api/profile", json=dict(events=ev)).json()["sides"][-1]]
+    for k in {i["kind"] for i in ITEMS}:
+        r = c.post("/api/profile", json=dict(events=ev, kind=k, weights={i: 2.5 for i in ids})); assert r.status_code == 200 and {x["kind"] for x in r.json()["recommendations"]} == {k}
+
+def test_page_is_never_cached():
+    r = c.get("/"); assert r.status_code == 404 or r.headers["cache-control"] == "no-cache"          # 404 when the web app isn't built
+
 def test_kind_filter(): assert {r["kind"] for r in c.post("/api/profile", json=dict(events=play(2), kind="rug")).json()["recommendations"]} == {"rug"}
 
 def test_nothing_liked_is_handled():

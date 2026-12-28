@@ -9,13 +9,15 @@ const LEVELS: [string, number][] = [["Less", 0.4], ["Normal", 1], ["More", 2.5]]
 
 export function Results({ seed, events, weights, setWeights, more }: { seed: number; events: TasteEvent[]; weights: Weights; setWeights: (w: Weights) => void; more: () => void }) {
   const [kind, setKind] = useState<string | null>(null);
-  const [data, setData] = useState<Profile | null>(null);
+  const [data, setData] = useState<(Profile & { forWeights: Weights }) | null>(null);
+  const [edit, setEdit] = useState<{ side: string; count: number; before: Set<string> } | null>(null);   // the last Less/Normal/More click, and what was recommended before it
+  const recs = useRef<HTMLHeadingElement>(null);
   const [error, setError] = useState(false);
   const [map, setMap] = useState<MapPoints | null>(null);
   useEffect(() => { getMap().then(setMap, () => {}); }, []);
   useEffect(() => {
     let live = true; setError(false);
-    getProfile(seed, events, weights, kind).then((d) => live && setData(d), () => live && setError(true));
+    getProfile(seed, events, weights, kind).then((d) => live && setData({ ...d, forWeights: weights }), () => live && setError(true));
     return () => { live = false; };
   }, [seed, events, weights, kind]);
 
@@ -27,8 +29,13 @@ export function Results({ seed, events, weights, setWeights, more }: { seed: num
   if (error) return <main><p className="notice" role="alert">We couldn't load your results. <button onClick={() => setWeights({ ...weights })}>Try again</button></p></main>;
   if (!data) return <main><div className="loading" aria-label="Loading your results" /></main>;
   const n = data.sides.length, enough = checks.length >= 3;
+  const updating = data.forWeights !== weights;
+  const isNew = (p: Piece) => !!edit && !updating && !edit.before.has(p.id);
+  const from = (items: Piece[]) => { const ids = new Set(items.map((p) => p.id)); return data.recommendations.filter((p) => ids.has(p.because.id)); };
+  const level = (items: Piece[], v: number) => { if ((weights[items[0].id] ?? 1) === v) return; setEdit({ side: items[0].id, count: from(items).length, before: new Set(data.recommendations.map((p) => p.id)) }); set(items, v); };
+  const jump = () => recs.current?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   const Strip = ({ items }: { items: Piece[] }) => (
-    <div className="strip">{items.map((p) => <figure key={p.id} className="tile small"><Photo p={p} /><button aria-label={`Remove ${p.title}`} title="Remove" onClick={() => set([p], 0)}>×</button></figure>)}</div>
+    <div className="strip">{items.map((p) => <figure key={p.id} className="tile small"><Photo p={p} /><button aria-label={`Remove ${p.title}`} title="Remove" onClick={() => { setEdit(null); set([p], 0); }}>×</button></figure>)}</div>
   );
   if (!n && !data.loose.length) return <main className="empty"><h1>Nothing to go on yet</h1><p className="sub">Pick at least one piece you like and we'll take it from there.</p><button className="primary" onClick={more}>Show me more</button></main>;
   return (
@@ -37,29 +44,34 @@ export function Results({ seed, events, weights, setWeights, more }: { seed: num
       <p className="sub">Built only from what you picked. Turn a side up or down, or remove a piece that isn't you.</p>
       {n > 0 && <section className="groups" aria-label="Your taste">
         {data.sides.map((items) => {
-          const w = weights[items[0].id] ?? 1;
+          const w = weights[items[0].id] ?? 1, own = from(items);
           return (
             <article key={items[0].id}>
               <Strip items={items} />
               <div className="levels" role="group" aria-label="How much of this">
-                {LEVELS.map(([label, v]) => <button key={label} aria-pressed={w === v} onClick={() => set(items, v)}>{label}</button>)}
+                {LEVELS.map(([label, v]) => <button key={label} aria-pressed={w === v} onClick={() => level(items, v)}>{label}</button>)}
+              </div>
+              <div className={"from" + (updating ? " wait" : "")}>
+                <p role="status">{own.length ? <><b>{own.length} of your {data.recommendations.length} matches</b> come from this side.</> : "None of your matches come from this side."}
+                  {edit?.side === items[0].id && !updating && <em> {edit.count === own.length ? "Same as before" : `Was ${edit.count}`}</em>}</p>
+                {own.length > 0 && <div className="peek">{own.slice(0, 6).map((p) => <img key={p.id} src={p.image} alt={p.title} title={p.title} className={isNew(p) ? "fresh" : ""} />)}<button className="link" onClick={jump}>See all</button></div>}
               </div>
             </article>
           );
         })}
       </section>}
       {data.loose.length > 0 && <section className="one-offs"><h3>{n ? "You also liked" : "You liked"}</h3><Strip items={data.loose} /></section>}
-      {removed > 0 && <p className="hint">{removed} removed. <button className="link" onClick={() => setWeights(Object.fromEntries(Object.entries(weights).filter(([, w]) => w > 0)))}>Put back</button></p>}
+      {removed > 0 && <p className="hint">{removed} removed. <button className="link" onClick={() => { setEdit(null); setWeights(Object.fromEntries(Object.entries(weights).filter(([, w]) => w > 0))); }}>Put back</button></p>}
 
-      <h2>Pieces we think you'll love</h2>
+      <h2 ref={recs}>Pieces we think you'll love</h2>
       <div className="filters" role="group" aria-label="Type of furniture">
-        <button aria-pressed={!kind} onClick={() => setKind(null)}>Everything</button>
-        {KINDS.map((k) => <button key={k} aria-pressed={kind === k} onClick={() => setKind(k)}>{plural(k)}</button>)}
+        <button aria-pressed={!kind} onClick={() => { setEdit(null); setKind(null); }}>Everything</button>
+        {KINDS.map((k) => <button key={k} aria-pressed={kind === k} onClick={() => { setEdit(null); setKind(k); }}>{plural(k)}</button>)}
       </div>
       <div className="recs">
         {data.recommendations.map((p) => (
           <figure key={p.id}>
-            <div className="tile"><Photo p={p} /></div>
+            <div className="tile"><Photo p={p} />{isNew(p) && <b className="new">New</b>}</div>
             <figcaption><span title={p.title}>{p.title}</span><small>{[p.maker, p.date].filter(Boolean).join(", ") || p.source}</small>
               <small className="because"><img src={p.because.image} alt="" />Because you picked this</small></figcaption>
           </figure>

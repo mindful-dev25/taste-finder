@@ -60,10 +60,13 @@ def profile(s: ProfileRequest):
     t = time.perf_counter(); events, model, seen, _ = load(s); mu, sd = model.mean(), model.std()
     pool = np.setdiff1d(ALL, seen)
     if s.kind: pool = pool[KINDS[pool] == s.kind]
-    kept = [INDEX[i] for i in E.liked_ids(events) if i in INDEX and s.weights.get(i, 1) > 0]
+    picks = [i for i in E.liked_ids(events) if i in INDEX and s.weights.get(i, 1) > 0]; kept = [INDEX[i] for i in picks]
     groups = E.taste_groups(X, kept) if kept else []
     sides = [g for g in groups if len(g) > 1]; loose = [i for g in groups if len(g) == 1 for i in g]   # one pick isn't a taste yet
-    recs = E.recommend(X, mu - .3 * sd, pool, s.count) if kept else []
+    recs = []
+    if kept:
+        near = np.array(kept)[(X @ X[kept].T).argmax(1)]; more = [np.flatnonzero(np.isin(near, g)) for g in sides if s.weights.get(ITEMS[g[0]]["id"], 1) > 1]
+        recs = E.recommend_with_more(X, E.lean(X, mu - .3 * sd, kept, [s.weights.get(i, 1) for i in picks]), pool, s.count, more)
     out = []
     for i in recs:
         why = max(kept, key=lambda j: X[i] @ X[j]); out.append(card(i) | {"because": card(why)})
@@ -73,5 +76,12 @@ def profile(s: ProfileRequest):
 @app.get("/api/map")
 def taste_map(): return {"points": [[round(float(x), 3), round(float(y), 3)] for x, y in XY], "ids": [i["id"] for i in ITEMS]}
 
+class Pages(StaticFiles):
+    """Browsers must ask for the page again each time, or they keep an old version after an update."""
+    def file_response(self, full_path, *a, **k):
+        r = super().file_response(full_path, *a, **k)
+        if str(full_path).endswith(".html"): r.headers["Cache-Control"] = "no-cache"
+        return r
+
 app.mount("/images", StaticFiles(directory=ROOT / "data/images"), name="images")
-if (ROOT / "frontend/dist").exists(): app.mount("/", StaticFiles(directory=ROOT / "frontend/dist", html=True), name="app")
+if (ROOT / "frontend/dist").exists(): app.mount("/", Pages(directory=ROOT / "frontend/dist", html=True), name="app")

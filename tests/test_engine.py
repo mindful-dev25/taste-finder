@@ -50,6 +50,10 @@ def test_recommendations_are_unique_and_varied(world):
     X, _ = world; s = X[:, 0]; pool = np.arange(300); a, b = recommend(X, s, pool, 12, 0), recommend(X, s, pool, 12, .6)
     near = lambda r: (X[r] @ X[r].T).mean(); assert len(set(b)) == 12 and near(b) < near(a)
 
+def test_more_reserves_a_quarter_of_the_page(world):
+    X, fam = world; low = np.flatnonzero(fam == 2); got = recommend_with_more(X, X[:, 0], np.arange(300), 24, [low])
+    assert len(set(got)) == 24 and sum(fam[got] == 2) >= 6 and fam[got[0]] == 2 and recommend_with_more(X, X[:, 0], np.arange(300), 24, []) == recommend(X, X[:, 0], np.arange(300), 24)
+
 def test_taste_groups_split_families(world):
     X, fam = world; g = taste_groups(X, [0, 3, 6, 1, 4]); assert [set(fam[x]) for x in g] == [{0}, {1}]
 

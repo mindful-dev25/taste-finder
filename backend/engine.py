@@ -164,13 +164,30 @@ def random_pair(pool, rng, kinds):
     a = int(rng.choice(pool)); same = pool[(kinds[pool] == kinds[a]) & (pool != a)]
     return a, int(rng.choice(same if len(same) else pool[pool != a]))
 
+def lean(X, score, kept, weights, pull=0.6):
+    """Less / More must be easy to see. A piece rises or falls with the weight of the pick it is closest to.
+    The refit alone hardly moved sides with only a few picks."""
+    near = (X @ X[kept].T).argmax(1)
+    return score + pull * score.std() * np.log(np.asarray(weights, float))[near]
+
 def recommend(X, score, pool, n, variety=0.35, short=200):
     """Greedy best-but-different (MMR), so the page isn't twelve copies of one chair."""
-    pool = np.asarray(pool); top = pool[np.argsort(-score[pool])[:short]]; s = score[top]
+    pool = np.asarray(pool)
+    if not len(pool): return []
+    top = pool[np.argsort(-score[pool])[:short]]; s = score[top]
     s = (s - s.min()) / (np.ptp(s) + 1e-9); near = np.zeros(len(top)); left = np.ones(len(top), bool); out = []
     for _ in range(min(n, len(top))):
         v = np.where(left, (1 - variety) * s - variety * near, -np.inf); j = int(np.argmax(v))
         out.append(int(top[j])); left[j] = False; near = np.maximum(near, X[top] @ X[top[j]])
+    return out
+
+def recommend_with_more(X, score, pool, n, more):
+    """`more` = one list of pieces per side they asked for more of. Each gets at least a quarter of the page,
+    spread from the top row down, however few picks it was learned from."""
+    kept = []
+    for own in more: kept += recommend(X, score, np.setdiff1d(np.intersect1d(pool, own), kept), n // 4)
+    rest = recommend(X, score, np.setdiff1d(pool, kept), n - len(kept)); out = []
+    while kept or rest: out += kept[:1] + rest[:1]; kept, rest = kept[1:], rest[1:]
     return out
 
 def taste_groups(X, liked, join=0.25, most=4):
